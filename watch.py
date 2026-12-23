@@ -155,12 +155,13 @@ def france_travail():
 
 
 # ------------------------------------------------------------------ Telegram
-def telegram(text):
+def telegram(text, silent=False):
     tok, chat = os.environ.get("TG_TOKEN"), os.environ.get("TG_CHAT")
     if not tok or not chat:
         print("telegram not configured"); return
     data = urllib.parse.urlencode({"chat_id": chat, "text": text[:4000],
-                                   "disable_web_page_preview": "true"}).encode()
+                                   "disable_web_page_preview": "true",
+                                   "disable_notification": "true" if silent else "false"}).encode()
     with urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", data=data, timeout=20) as r:
         print("telegram", r.status)
 
@@ -169,10 +170,11 @@ def main():
     seen = set(json.loads(SEEN.read_text())) if SEEN.exists() else set()
     # older ids were stored without a source prefix (LinkedIn only)
     seen |= {"li:" + s for s in seen if s.isdigit()}
-    jobs = {}
+    jobs, counts = {}, []
     for name, fn in (("LinkedIn", linkedin), ("Free-Work", freework), ("France Travail", france_travail)):
         got = fn()
         print(f"{name}: {len(got)}")
+        counts.append(f"{name} {len(got)}")
         for j in got:
             jobs.setdefault(j["key"], j)
     new, titles = [], set()
@@ -195,7 +197,12 @@ def main():
     print(f"{len(new)} new")
     for j in new:
         print(f"  NEW [{j['src']}] {j['title']} | {j['company']} | {j['location']} | {j['url']}")
-    if new:
+    if not new:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        now = datetime.now(ZoneInfo("Europe/Paris")).strftime("%H:%M")
+        telegram(f"✅ {now} check done: no new offer ({', '.join(counts)})", silent=True)
+    else:
         telegram("🔔 New alternance offer(s):\n\n" + "\n\n".join(
             f"• {j['title']} · {j['company']} ({j['location']}) [{j['src']}]\n{j['url']}" for j in new[:12]))
 
