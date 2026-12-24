@@ -35,6 +35,8 @@ DROP_COMPANY = re.compile(r"iscod|redsup|eemi|studi|enaco|f2i|ifae|2i academy|au
                           r"hexagone|nexa|immersia|studency|galileo|ipssi|efrei|esgi|epsi|auticon|"
                           r"school|[ée]cole|\bcfa\b|academy|formation|walter learning", re.I)
 INTERN = re.compile(r"\bstage\b|stagiaire|\bintern\b|internship", re.I)
+SENIOR = re.compile(r"\b(senior|principal|staff|lead|head|director|directeur|manager|confirm[ée])\b", re.I)
+PERMANENT = re.compile(r"\bCDI\b|permanent (?:position|contract|role)|full[- ]time permanent", re.I)
 CONTRACT = re.compile(r"alternan|apprenti|apprentissage|work[- ]study|contrat de professionnalisation", re.I)
 
 
@@ -91,8 +93,17 @@ def linkedin_confirm(job):
         return True
     crit = " ".join(clean(v) for v in re.findall(r'job-criteria-text[^>]*>(.*?)</span>', page, re.S))
     # LinkedIn's employment type must allow it (FR: "Stage / Alternance", EN: "Internship"/"Apprenticeship")
-    # and the description must actually talk about an alternance / apprenticeship
-    return bool(re.search(r"altern|apprenti|stage|intern", crit, re.I) and CONTRACT.search(clean(page)[:20000]))
+    if not re.search(r"altern|apprenti|stage|intern", crit, re.I):
+        return False
+    # Read the DESCRIPTION only: the "Stage / Alternance" label itself always matches CONTRACT.
+    m = re.search(r'show-more-less-html__markup[^>]*>(.*?)</div>', page, re.S)
+    desc = clean(m.group(1) if m else "")
+    # CDI posts mislabelled "Stage / Alternance" (e.g. Mirakl Principal AI Engineer) are dropped
+    if PERMANENT.search(desc) and not CONTRACT.search(desc):
+        return False
+    # Otherwise keep it: either the description says alternance, or LinkedIn labels it
+    # "Stage / Alternance" without saying CDI (small companies often write only "Tu travailleras...")
+    return True
 
 
 # ------------------------------------------------------------------ Free-Work
@@ -185,6 +196,8 @@ def main():
         if not WANT.search(j["title"]) or DROP_TITLE.search(j["title"]) or DROP_COMPANY.search(j["company"]):
             continue
         if INTERN.search(j["title"]) and not CONTRACT.search(j["title"]):
+            continue
+        if SENIOR.search(j["title"]) and not CONTRACT.search(j["title"]):
             continue
         if not j["confirmed"] and not linkedin_confirm(j):
             continue
