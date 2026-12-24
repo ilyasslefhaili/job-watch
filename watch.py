@@ -64,7 +64,7 @@ def clean(s):
 def linkedin():
     out = []
     for t in TERMS:
-        for start in range(0, 100, 10):  # read every page (LinkedIn guest search stops at ~100)
+        for start in range(0, 1000, 10):  # read every page until LinkedIn runs out of results
             q = urllib.parse.urlencode({"keywords": f"alternance {t}", "location": "Paris, Île-de-France, France",
                                         "f_TPR": "r86400", "sortBy": "DD", "start": start})
             cards = get("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?" + q).split("<li>")[1:]
@@ -98,12 +98,9 @@ def linkedin_confirm(job):
     # Read the DESCRIPTION only: the "Stage / Alternance" label itself always matches CONTRACT.
     m = re.search(r'show-more-less-html__markup[^>]*>(.*?)</div>', page, re.S)
     desc = clean(m.group(1) if m else "")
-    # CDI posts mislabelled "Stage / Alternance" (e.g. Mirakl Principal AI Engineer) are dropped
-    if PERMANENT.search(desc) and not CONTRACT.search(desc):
-        return False
-    # Otherwise keep it: either the description says alternance, or LinkedIn labels it
-    # "Stage / Alternance" without saying CDI (small companies often write only "Tu travailleras...")
-    return True
+    # Alternance only: the description itself must say alternance / apprentissage / apprenti.
+    # Drops CDI posts and plain internships that LinkedIn labels "Stage / Alternance".
+    return bool(CONTRACT.search(desc))
 
 
 # ------------------------------------------------------------------ Free-Work
