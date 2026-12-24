@@ -91,16 +91,10 @@ def linkedin_confirm(job):
         return False
     if CONTRACT.search(job["title"]):
         return True
+    # Keep it if LinkedIn labels it alternance (employment type "Stage / Alternance",
+    # level "Stagiaire / Alternant", EN "Apprenticeship"); the description doesn't matter.
     crit = " ".join(clean(v) for v in re.findall(r'job-criteria-text[^>]*>(.*?)</span>', page, re.S))
-    # LinkedIn's employment type must allow it (FR: "Stage / Alternance", EN: "Internship"/"Apprenticeship")
-    if not re.search(r"altern|apprenti|stage|intern", crit, re.I):
-        return False
-    # Read the DESCRIPTION only: the "Stage / Alternance" label itself always matches CONTRACT.
-    m = re.search(r'show-more-less-html__markup[^>]*>(.*?)</div>', page, re.S)
-    desc = clean(m.group(1) if m else "")
-    # Alternance only: the description itself must say alternance / apprentissage / apprenti.
-    # Drops CDI posts and plain internships that LinkedIn labels "Stage / Alternance".
-    return bool(CONTRACT.search(desc))
+    return bool(re.search(r"altern|apprenti", crit, re.I))
 
 
 # ------------------------------------------------------------------ Free-Work
@@ -193,8 +187,6 @@ def main():
         if not WANT.search(j["title"]) or DROP_TITLE.search(j["title"]) or DROP_COMPANY.search(j["company"]):
             continue
         if INTERN.search(j["title"]) and not CONTRACT.search(j["title"]):
-            continue
-        if SENIOR.search(j["title"]) and not CONTRACT.search(j["title"]):
             continue
         if not j["confirmed"] and not linkedin_confirm(j):
             continue
