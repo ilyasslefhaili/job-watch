@@ -62,9 +62,9 @@ def clean(s):
 def linkedin():
     out = []
     for t in TERMS:
-        for start in (0, 10):
+        for start in range(0, 100, 10):  # read every page (LinkedIn guest search stops at ~100)
             q = urllib.parse.urlencode({"keywords": f"alternance {t}", "location": "Paris, Île-de-France, France",
-                                        "f_TPR": "r86400", "start": start})
+                                        "f_TPR": "r86400", "sortBy": "DD", "start": start})
             cards = get("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?" + q).split("<li>")[1:]
             for c in cards:
                 m = re.search(r"jobPosting:(\d+)", c)
