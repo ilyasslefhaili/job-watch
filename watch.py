@@ -37,7 +37,11 @@ DROP_COMPANY = re.compile(r"iscod|redsup|eemi|studi|enaco|f2i|ifae|2i academy|au
 INTERN = re.compile(r"\bstage\b|stagiaire|\bintern\b|internship", re.I)
 SENIOR = re.compile(r"\b(senior|principal|staff|lead|head|director|directeur|manager|confirm[ée])\b", re.I)
 PERMANENT = re.compile(r"\bCDI\b|permanent (?:position|contract|role)|full[- ]time permanent", re.I)
-CONTRACT = re.compile(r"alternan|apprenti|apprentissage|work[- ]study|contrat de professionnalisation", re.I)
+CONTRACT = re.compile(r"altern|apprenti|apprentissage|work[- ]?study|work and study|study[- ]work|"
+                      r"contrat (?:de )?pro\b|contrat de professionnalisation|professionnalisation|"
+                      r"\bCFA\b|rythme (?:d'|de l')?(?:alternance|[ée]cole)|(?:semaines?|jours?) (?:en|à l')? ?[ée]cole|"
+                      r"[ée]cole partenaire|cursus en entreprise|dual (?:study|education)|ausbildung|"
+                      r"apprenticeship|degree apprentice", re.I)
 
 
 def get(url, headers=None, data=None):
@@ -92,9 +96,13 @@ def linkedin_confirm(job):
     if CONTRACT.search(job["title"]):
         return True
     # Keep it if LinkedIn labels it alternance (employment type "Stage / Alternance",
-    # level "Stagiaire / Alternant", EN "Apprenticeship"); the description doesn't matter.
+    # level "Stagiaire / Alternant", EN "Apprenticeship")...
     crit = " ".join(clean(v) for v in re.findall(r'job-criteria-text[^>]*>(.*?)</span>', page, re.S))
-    return bool(re.search(r"altern|apprenti", crit, re.I))
+    if re.search(r"altern|apprenti", crit, re.I):
+        return True
+    # Or the description mentions it, even indirectly (rythme école/entreprise, CFA, contrat pro, work-study...)
+    m = re.search(r'show-more-less-html__markup[^>]*>(.*?)</div>', page, re.S)
+    return bool(CONTRACT.search(clean(m.group(1) if m else "")))
 
 
 # ------------------------------------------------------------------ Free-Work
