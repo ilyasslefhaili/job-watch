@@ -37,11 +37,10 @@ DROP_COMPANY = re.compile(r"iscod|redsup|eemi|studi|enaco|f2i|ifae|2i academy|au
 INTERN = re.compile(r"\bstage\b|stagiaire|\bintern\b|internship", re.I)
 SENIOR = re.compile(r"\b(senior|principal|staff|lead|head|director|directeur|manager|confirm[ée])\b", re.I)
 PERMANENT = re.compile(r"\bCDI\b|permanent (?:position|contract|role)|full[- ]time permanent", re.I)
-CONTRACT = re.compile(r"altern|apprenti|apprentissage|work[- ]?study|work and study|study[- ]work|"
-                      r"contrat (?:de )?pro\b|contrat de professionnalisation|professionnalisation|"
-                      r"\bCFA\b|rythme (?:d'|de l')?(?:alternance|[ée]cole)|(?:semaines?|jours?) (?:en|à l')? ?[ée]cole|"
-                      r"[ée]cole partenaire|cursus en entreprise|dual (?:study|education)|ausbildung|"
-                      r"apprenticeship|degree apprentice", re.I)
+CONTRACT = re.compile(r"\balternan(?:ce|t|te|ts|tes)\b|\bapprenti(?:e|s|es)?\b|contrat d'apprentissage|en apprentissage\b|"
+                      r"work[- ]?study|work and study|contrat (?:de )?pro\b|contrat de professionnalisation|"
+                      r"\bCFA\b|rythme (?:d'|de l')?(?:alternance|[ée]cole)|(?:semaines?|jours?) (?:en|à l') ?[ée]cole|"
+                      r"[ée]cole partenaire|apprenticeship|\bapprentice\b|degree apprentice", re.I)
 
 
 def get(url, headers=None, data=None):
@@ -67,9 +66,9 @@ def clean(s):
 # ------------------------------------------------------------------ LinkedIn
 def linkedin():
     out = []
-    # 1) "alternance <term>" in any job type  2) "<term>" with LinkedIn type Internship (= "Stage / Alternance"
-    # in France), to catch offers that only mention alternance indirectly
-    searches = [{"keywords": f"alternance {t}"} for t in TERMS] + [{"keywords": t, "f_JT": "I"} for t in TERMS]
+    # LinkedIn's keyword search also matches the description, so "alternance <term>" finds offers that
+    # mention alternance anywhere. (f_JT=I is ignored for anonymous visitors, so it isn't used.)
+    searches = [{"keywords": f"alternance {t}"} for t in TERMS]
     for extra in searches:
         for start in range(0, 1000, 10):  # read every page until LinkedIn runs out of results
             q = urllib.parse.urlencode({**extra, "location": "Paris, Île-de-France, France",
