@@ -67,9 +67,12 @@ def clean(s):
 # ------------------------------------------------------------------ LinkedIn
 def linkedin():
     out = []
-    for t in TERMS:
+    # 1) "alternance <term>" in any job type  2) "<term>" with LinkedIn type Internship (= "Stage / Alternance"
+    # in France), to catch offers that only mention alternance indirectly
+    searches = [{"keywords": f"alternance {t}"} for t in TERMS] + [{"keywords": t, "f_JT": "I"} for t in TERMS]
+    for extra in searches:
         for start in range(0, 1000, 10):  # read every page until LinkedIn runs out of results
-            q = urllib.parse.urlencode({"keywords": f"alternance {t}", "location": "Paris, Île-de-France, France",
+            q = urllib.parse.urlencode({**extra, "location": "Paris, Île-de-France, France",
                                         "f_TPR": "r86400", "sortBy": "DD", "start": start})
             cards = get("https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search?" + q).split("<li>")[1:]
             for c in cards:
